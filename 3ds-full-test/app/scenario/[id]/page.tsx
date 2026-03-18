@@ -30,11 +30,11 @@ interface ScenarioPageProps {
   params: Promise<{ id: string }>
 }
 
-export function generateStaticParams() {
-  return SCENARIOS.map((scenario) => ({
-    id: scenario.id,
-  }))
-}
+// export function generateStaticParams() {
+//   return SCENARIOS.map((scenario) => ({
+//     id: scenario.id,
+//   }))
+// }
 
 export async function generateMetadata({ params }: ScenarioPageProps) {
   const { id } = await params
