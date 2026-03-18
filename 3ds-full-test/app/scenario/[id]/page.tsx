@@ -1,3 +1,5 @@
+export const runtime = 'edge';
+
 // Scenario detail page - displays 3DS test case information
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
@@ -9,6 +11,8 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import { getScenarioById, SCENARIOS, type IconName } from '@/utils/scenarios'
 import { ApiResponseViewer } from '@/components/api-response-viewer'
 import { cn } from '@/lib/utils'
+
+
 
 const ICON_MAP: Record<IconName, React.ComponentType<{ className?: string }>> = {
   'check': Check,

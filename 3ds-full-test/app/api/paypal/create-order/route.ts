@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 
+export const runtime = 'edge';
+
 interface CreateOrderRequest {
   clientId: string
   secretKey: string
@@ -23,7 +25,7 @@ async function getAccessToken(
   secretKey: string,
   baseUrl: string
 ): Promise<string> {
-  const auth = Buffer.from(`${clientId}:${secretKey}`).toString('base64')
+  const auth = btoa(`${clientId}:${secretKey}`)
 
   const response = await fetch(`${baseUrl}/v1/oauth2/token`, {
     method: 'POST',
