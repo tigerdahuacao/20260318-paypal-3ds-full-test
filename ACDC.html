@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+    <title>PayPal 3D Secure Payment</title>
+    <script src="http://code.jquery.com/jquery-1.11.1.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #003087;
+            color: white;
+            padding: 25px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            opacity: 0.8;
+            font-size: 14px;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .form-section {
+            margin-bottom: 30px;
+        }
+
+        .form-section h2 {
+            color: #003087;
+            margin-bottom: 20px;
+            font-size: 20px;
+            border-bottom: 2px solid #eee;
+            padding-bottom: 10px;
+        }
+
+        #checkout-form {
+            background: #f9f9f9;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+        }
+
+        .field-container {
+            margin-bottom: 15px;
+        }
+
+        .field-container div {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        .field-container div:focus {
+            border-color: #0070ba;
+            outline: none;
+        }
+
+        #multi-card-field-button {
+            background: #0070ba;
+            color: white;
+            border: none;
+            padding: 14px 25px;
+            font-size: 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            width: 100%;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+
+        #multi-card-field-button:hover {
+            background: #005795;
+        }
+
+        .result-section {
+            background: #f0f8ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .result-section h3 {
+            color: #003087;
+            margin-bottom: 15px;
+        }
+
+        #vaultid, #last_digits, #expiry {
+            background: white;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 5px 0;
+            font-family: monospace;
+            border: 1px solid #ddd;
+        }
+
+        #paypal-button-container {
+            text-align: center;
+            padding: 20px 0;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+            font-size: 14px;
+            border-top: 1px solid #eee;
+        }
+
+        @media (max-width: 600px) {
+            .content {
+                padding: 20px;
+            }
+            
+            .header {
+                padding: 20px;
+            }
+        }
+    </style>
+    <script src="https://www.paypal.com/sdk/js?client-id=AZKhxEQXmqa55rEt7Oa-sYX57JBVwMIHXf0Mo5-9HIqH33IK8QlbZRmafaTB45htQh4iEO_yTFXCySz_&currency=USD&intent=authorize&vault=true&disable-funding=bancontact,eps,giropay,ideal,mybank,p24,sofort,blik&components=buttons,funding-eligibility,card-fields,messages" data-client-token="dummy_client_token_for_demo" partner-attribution-id="UCC_test">
+    </script>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Secure Payment Checkout</h1>
+            <p>Complete your purchase with PayPal's secure payment system</p>
+        </div>
+        
+        <div class="content">
+            <div class="form-section">
+                <h2>Card Payment Details</h2>
+                <div id="checkout-form">
+                   
+                    <div class="field-container">
+                        <div id="card-number-field-container"></div>
+                    </div>
+                    <div class="field-container">
+                        <div id="card-expiry-field-container"></div>
+                    </div>
+                    <div class="field-container">
+                        <div id="card-cvv-field-container"></div>
+                    </div>
+                    <button id="multi-card-field-button" type="button">Pay now with Card Fields</button>
+                </div>
+            </div>
+            
+            <div class="result-section">
+                <h3>Transaction Results</h3>
+                <div id="result-createorder">
+                    <p>Response details:</p>
+                    <div id="vaultid">Vault ID will appear here</div>
+                    <div id="last_digits">Last digits will appear here</div>
+                    <div id="expiry">Expiry date will appear here</div>
+                </div>
+            </div>
+            
+            <div id="paypal-button-container"></div>
+        </div>
+        
+        <div class="footer">
+            <p>Secured by PayPal &copy; 2025</p>
+        </div>
+    </div>
+
+    <script>
+        // Static values that were previously generated by PHP
+        const clientId = 'AZKhxEQXmqa55rEt7Oa-sYX57JBVwMIHXf0Mo5-9HIqH33IK8QlbZRmafaTB45htQh4iEO_yTFXCySz_';
+        const accessToken = 'dummy_access_token_for_demo';
+        const assertion = 'dummy_assertion_for_demo';
+        const url = 'https://api-m.sandbox.paypal.com';
+        
+        // Custom styles object
+        const styleObject = {
+            input: {
+                "font-size": "16px",
+                "font-family": "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif",
+                "font-weight": "normal",
+                color: "#333",
+            },
+            ".invalid": {
+                color: "#e74c3c",
+            },
+            ":focus": {
+                color: "#003087",
+            },
+        };
+        
+        // Create the card fields component
+        const cardField = paypal.CardFields({
+            style: styleObject,
+            createOrder: function (data, actions) {
+                // In a real implementation, this would create an order on your server
+                // For this demo, we'll return a placeholder order ID
+                return new Promise((resolve, reject) => {
+                    // Simulate API call to create order
+                    setTimeout(() => {
+                        resolve("PLACEHOLDER_ORDER_ID");
+                    }, 500);
+                });
+            },
+            
+            onApprove: function (data, actions) {
+                const { liabilityShift, orderID } = data;
+                if (liabilityShift) {
+                    console.log(liabilityShift);
+                }
+                
+                console.log(data);
+                
+                // In a real implementation, this would capture the payment on your server
+                // For this demo, we'll simulate the capture
+                return new Promise((resolve, reject) => {
+                    // Simulate API call to capture payment
+                    setTimeout(() => {
+                        // For demo purposes, simulate a successful capture
+                        const orderData = {
+                            payment_source: {
+                                card: {
+                                    attributes: {
+                                        vault: {
+                                            id: "demo_vault_id_12345"
+                                        }
+                                    },
+                                    last_digits: "1234",
+                                    expiry: "2025-12"
+                                }
+                            }
+                        };
+                        
+                        console.log(orderData);
+                        document.getElementById("vaultid").innerHTML = orderData.payment_source.card.attributes.vault.id;
+                        document.getElementById("last_digits").innerHTML = orderData.payment_source.card.last_digits;
+                        document.getElementById("expiry").innerHTML = orderData.payment_source.card.expiry;
+                        
+                        resolve();
+                    }, 1000);
+                });
+            },
+            inputEvents: {
+                onChange: function (data) {
+                    // Handle a change event in any of the fields
+                },
+                onFocus: function(data) {
+                    // Handle a focus event in any of the fields
+                },
+                onBlur: function(data) {
+                    // Handle a blur event in any of the fields
+                },
+                onInputSubmitRequest: function(data) {
+                    // Handle an attempt to submit the entire card form
+                }
+            },
+        });
+        
+        // Define the container for each field and the submit button
+        const cardNameContainer = document.getElementById("card-name-field-container"); // Optional field
+        const cardNumberContainer = document.getElementById("card-number-field-container");
+        const cardCvvContainer = document.getElementById("card-cvv-field-container");
+        const cardExpiryContainer = document.getElementById("card-expiry-field-container");
+        const multiCardFieldButton = document.getElementById("multi-card-field-button");
+        
+        console.log("Card field eligible:", cardField.isEligible());
+        
+        // Render each field after checking for eligibility
+        if (cardField.isEligible()) {
+            const nameField = cardField.NameField();
+            nameField.render(cardNameContainer);
+            const numberField = cardField.NumberField();
+            numberField.render(cardNumberContainer);
+            const cvvField = cardField.CVVField();
+            cvvField.render(cardCvvContainer);
+            const expiryField = cardField.ExpiryField();
+            expiryField.render(cardExpiryContainer);
+            
+            // Add click listener to the submit button and call the submit function on the CardField component
+            multiCardFieldButton.addEventListener("click", () => {
+                cardField
+                .submit()
+                .then(() => {
+                    console.log("Payment submitted successfully");
+                })
+                .catch((err) => {
+                    console.log(err);
+                    alert("Error processing payment: " + err.message);
+                });
+            });
+        }
+        
+        // Render PayPal button
+        paypal.Buttons({
+            fundingSource: paypal.FUNDING.CARD,
+            expandCardForm: true,
+            
+            onClick: function(e) {
+                console.log(e.fundingSource);
+                fund = e.fundingSource;
+                console.log(fund);
+            },
+            
+            createOrder: function(data, actions) {
+                // In a real implementation, this would create an order on your server
+                // For this demo, we'll return a placeholder order
+                return actions.order.create({
+                    "intent": "CAPTURE",
+                    "purchase_units": [{
+                        "reference_id": "d9f80740-38f0-11e8-b467-0ed5f89f718b",
+                        "amount": {
+                            "currency_code": "USD",
+                            "value": "100.00"
+                        }
+                    }],
+                    "payment_source": {
+                        "card": {
+                            "name": "Demo User",
+                            "billing_address": {
+                                "address_line_1": "123 Demo St.",
+                                "address_line_2": "Apt 1",
+                                "admin_area_2": "Demo City",
+                                "admin_area_1": "CA",
+                                "postal_code": "90210",
+                                "country_code": "US"
+                            },
+                            "stored_credential": {
+                                "payment_initiator": "CUSTOMER",
+                                "payment_type": "UNSCHEDULED",
+                                "usage": "FIRST"
+                            },
+                            "attributes": {
+                                "vault": {
+                                    "store_in_vault": "ON_SUCCESS"
+                                }
+                            }
+                        }
+                    }
+                });
+            },
+            onCancel: function(){
+                alert('Payment cancelled');
+            },
+            
+            onApprove: function(data, actions) {
+                console.log(data);
+                // Capture the funds from the transaction
+                return actions.order.capture().then(function(details) {
+                    // Show a success message to your buyer
+                    alert('Transaction completed by ' + details.payer.name.given_name);
+                    console.log(details);
+                });
+            }
+        }).render('#paypal-button-container');
+    </script>
+</body>
+</html>
